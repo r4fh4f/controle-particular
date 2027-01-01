@@ -1,6 +1,7 @@
 /* ---------- saída só de leitura para o app de finanças da casa ----------
-   Entrega apenas o que foi pago em DINHEIRO: dia, valor em centavos e um identificador embaralhado.
-   Nunca paciente, exame, médico nem outra forma de pagamento (cartão e Pix contam pelo banco).
+   /api/casa/dinheiro: só o que foi pago em DINHEIRO: dia, centavos e um identificador embaralhado (cartão e Pix contam pelo banco).
+   /api/casa/producao: o total bruto feito em cada dia, um número por dia, para mostrar o particular do mês.
+   Nunca paciente, exame ou médico.
    O identificador vem do atendimento, e não do pagamento: editar recria os pagamentos com outro id.
    A chave fica fora do código. O banco guarda só o resumo dela (settings → casa_chave); sem ele, 404. */
 const crypto = require('crypto');
@@ -17,13 +18,17 @@ module.exports = function casa(app, db, getSetting) {
       FROM ativos a LEFT JOIN pagos p ON p.k = a.k
      WHERE a.dia >= ? AND COALESCE(p.valor, a.antigo) > 0 ORDER BY a.dia, a.k`);
 
-  app.get('/api/casa/dinheiro', (req, res) => {
+  const producao = db.prepare('SELECT data dia, SUM(valor) valor FROM entries WHERE deleted_at IS NULL AND data >= ? GROUP BY data ORDER BY data');
+
+  const rota = (caminho, monta) => app.get(caminho, (req, res) => {
     const certa = getSetting('casa_chave', null), dada = resumo(req.get('X-Casa-Chave') || '');
     if (typeof certa !== 'string' || certa.length !== 64 || !crypto.timingSafeEqual(Buffer.from(dada), Buffer.from(certa)))
       return res.status(404).json({ error: 'não encontrado' });
     const desde = String(req.query.desde || '');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(desde)) return res.status(400).json({ error: 'data inválida' });
     res.setHeader('Cache-Control', 'no-store');
-    res.json({ dinheiro: dinheiro.all(desde).map(r => ({ id: resumo('casa:' + r.k).slice(0, 32), dia: r.dia, centavos: Math.round(r.valor * 100) })) });
+    res.json(monta(desde));
   });
+  rota('/api/casa/dinheiro', desde => ({ dinheiro: dinheiro.all(desde).map(r => ({ id: resumo('casa:' + r.k).slice(0, 32), dia: r.dia, centavos: Math.round(r.valor * 100) })) }));
+  rota('/api/casa/producao', desde => ({ producao: producao.all(desde).map(r => ({ dia: r.dia, centavos: Math.round(r.valor * 100) })) }));
 };

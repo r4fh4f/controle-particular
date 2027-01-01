@@ -117,6 +117,9 @@ O pagamento pertence ao **atendimento** (o paciente), não ao exame, e pode ser 
 paciente, exame, médico, cartão ou Pix. A chave não está no código nem no ambiente: o banco guarda só o resumo dela
 (`settings` → `casa_chave`). Apagar essa linha desliga a saída.
 
+`GET /api/casa/producao?desde=AAAA-MM-DD`, com a mesma chave, devolve o total bruto de cada dia (dia e centavos), somando
+todas as formas de pagamento. É o número do quadro "particular do mês" do app da casa.
+
 ## Deploy no EasyPanel
 
 1. **Source:** o repositório do site. Build: **Dockerfile**.
