@@ -110,6 +110,13 @@ O pagamento pertence ao **atendimento** (o paciente), não ao exame, e pode ser 
 - Proteção CSRF, cabeçalhos de segurança (CSP, anti-iframe, HSTS), cookie `Secure`/`HttpOnly`/`SameSite=Strict`.
 - Excluir manda para a lixeira; CSV protegido contra fórmulas maliciosas no Excel.
 
+## Saída para o app de finanças da casa (01/01/2027)
+
+`casa.js` (igual nos dois sites) responde `GET /api/casa/dinheiro?desde=AAAA-MM-DD` a quem tiver a chave, no cabeçalho
+`X-Casa-Chave`. Devolve só o que foi pago em dinheiro: dia, centavos e um identificador embaralhado do atendimento. Nunca
+paciente, exame, médico, cartão ou Pix. A chave não está no código nem no ambiente: o banco guarda só o resumo dela
+(`settings` → `casa_chave`). Apagar essa linha desliga a saída.
+
 ## Deploy no EasyPanel
 
 1. **Source:** o repositório do site. Build: **Dockerfile**.

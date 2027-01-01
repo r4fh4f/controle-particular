@@ -654,6 +654,7 @@ app.get('/api/backup', auth, async (req, res) => {
 });
 
 /* ---------- estáticos (frontend) ---------- */
+require('./casa')(app, db, getSetting);   // app de finanças da casa: só o dinheiro, só leitura
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.listen(PORT, () => console.log('Controle de Ganhos rodando na porta ' + PORT));
